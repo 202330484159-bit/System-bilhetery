@@ -524,3 +524,82 @@ O workflow Backend CI da PR #15 foi concluído com sucesso: `mvn -B -f backend/p
 ### 17.8 Limitação de armazenamento
 
 Nesta implementação, os arquivos são armazenados como `BYTEA` no PostgreSQL. Essa estratégia mantém os arquivos persistentes e simplifica a implantação, pois utiliza a conexão já existente com o banco. Para catálogos muito grandes ou arquivos de alta resolução, uma evolução arquitetural possível é migrar os binários para um serviço de armazenamento de objetos, mantendo no PostgreSQL apenas os metadados e os caminhos dos arquivos.
+
+
+---
+
+## 18. Atualização de produção e roteiro final — 1º de dezembro de 2026
+
+Esta seção atualiza o estado de implantação após a revisão de produção. Ela complementa as seções anteriores e deve prevalecer quando houver diferença entre uma observação antiga e o estado atual.
+
+### 18.1 Estado das publicações
+
+- **Frontend:** branch `main`, publicado na Vercel. A implantação de produção do commit `e0f5a4c` foi concluída com status READY.
+- **Backend:** serviço Render `cinetickets-api-eqww`, conectado à branch `feature/autenticacao-jwt-admin`. A implantação do commit `7136d46` foi concluída com status LIVE.
+- **Banco de dados:** projeto Supabase `cinetickets`, PostgreSQL 17.11, status ACTIVE_HEALTHY.
+- **CORS:** a origem de produção `https://system-bilhetery-web.vercel.app` foi adicionada à configuração do backend. A prévia da correção do painel também foi incluída.
+- **Pull requests:** PR #17 integrada à `main` para que respostas HTTP 401 sejam apresentadas no formulário sem provocar logout/reload automático; PR #18 integrada à branch do backend para alinhar CORS e proteger a tabela de imagens.
+
+### 18.2 Migração de imagens em produção
+
+A migration Flyway V3 (`V3__add_filme_images.sql`) foi aplicada com sucesso no banco de produção. O esquema passou para a versão 3 e a tabela `filme_imagens` está criada.
+
+A tabela contém:
+- identificador UUID;
+- referência ao filme;
+- tipo (`cartaz` ou `banner`);
+- MIME type;
+- tamanho em bytes;
+- conteúdo binário `BYTEA`;
+- data de atualização.
+
+As colunas `tem_cartaz` e `tem_banner` também foram criadas na tabela `filmes`. A tabela `filme_imagens` está com Row Level Security (RLS) habilitado. O backend acessa os dados por sua conexão PostgreSQL server-side; não foram criadas políticas públicas para leitura direta dos bytes.
+
+### 18.3 Segurança e pendências identificadas
+
+O Supabase ainda sinaliza uma tabela de metadados do Flyway sem RLS: `public.flyway_schema_history`. A recomendação apresentada pelo painel é:
+
+```sql
+ALTER TABLE public.flyway_schema_history ENABLE ROW LEVEL SECURITY;
+```
+
+Essa alteração não foi aplicada automaticamente. Antes de executá-la, o responsável pelo banco deve decidir a política de acesso: sem policies, as roles `anon` e `authenticated` deixam de acessar essa tabela. A conexão administrativa usada pelo backend/Flyway deve continuar funcionando.
+
+Os logs de inicialização também mostram a autoconfiguração de um usuário em memória do Spring Security, com senha de desenvolvimento gerada. O fluxo de login do CineTickets usa a implementação própria `AuthService`, o repositório `UsuarioRepository` e tokens JWT; a senha automática não é a credencial administrativa do projeto. Recomenda-se eliminar essa autoconfiguração em uma melhoria separada para deixar os logs de produção mais claros.
+
+### 18.4 Roteiro atualizado da demonstração
+
+1. Abrir o catálogo público e mostrar os filmes ativos carregados pela API.
+2. Acessar o painel administrativo sem autenticação e demonstrar que os controles de gerenciamento ficam bloqueados.
+3. Entrar com a conta administrativa de demonstração. Não projetar a senha nem o token.
+4. Cadastrar um filme de teste com título, gênero, duração, classificação indicativa e sinopse.
+5. Enviar um cartaz e um banner em JPG, PNG ou WebP, respeitando o limite de 5 MB por arquivo.
+6. Salvar, atualizar a página e conferir se as imagens continuam disponíveis, comprovando persistência no banco.
+7. Abrir o catálogo público e conferir o cartaz/banner retornados pela API.
+8. Editar o filme e substituir apenas uma das imagens; verificar que a outra permanece.
+9. Tentar salvar dados inválidos e explicar a resposta de validação exibida pelo sistema.
+10. Desativar o filme de teste e demonstrar que ele deixa de aparecer no catálogo público, embora o registro permaneça no banco.
+
+### 18.5 Checklist manual antes da apresentação
+
+Os deploys de frontend e backend estão publicados e a migration V3 foi aplicada. Ainda é necessário executar a validação funcional no navegador, usando a conta administrativa do responsável:
+
+- [ ] catálogo público abre e carrega filmes;
+- [ ] painel administrativo permanece bloqueado antes do login;
+- [ ] login administrativo funciona;
+- [ ] cadastro de filme funciona sem recarregar o painel;
+- [ ] edição de título e demais campos funciona e apresenta mensagens claras em caso de erro;
+- [ ] upload de cartaz funciona;
+- [ ] upload de banner funciona;
+- [ ] imagens continuam disponíveis depois de atualizar a página;
+- [ ] imagens aparecem no catálogo público;
+- [ ] desativação remove o filme da listagem pública;
+- [ ] fluxo continua funcionando após novo login.
+
+Se qualquer teste falhar, registrar o horário, a tela/ação e a mensagem exibida. Nunca compartilhar senha, token JWT, URL JDBC com credenciais ou valores de variáveis secretas.
+
+### 18.6 Limites que devem ser explicados na apresentação
+
+O projeto possui catálogo, administração de filmes, autenticação administrativa e armazenamento persistente de imagens integrados ao backend e ao PostgreSQL. A seleção de assentos, o checkout e a visualização de ingressos continuam demonstrativos e usam armazenamento local do navegador. Ainda não existem reservas persistentes, bloqueio de assentos entre usuários, emissão real de ingressos ou processamento de pagamentos.
+
+Essa distinção é importante para apresentar o resultado com precisão: o CineTickets é uma demonstração funcional do catálogo e da gestão administrativa, com uma jornada de compra prototipada, e não uma bilheteria comercial completa.
