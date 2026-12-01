@@ -29,10 +29,14 @@ async function apiRequest(path, options = {}) {
  return response.json();
 }
 const apiListMovies = () => apiRequest('/api/filmes');
-async function uploadMovieImage(movieId, type, file) {
+function validateMovieImageFile(file) {
  if (!file) return;
  if (file.size > 5 * 1024 * 1024) throw new Error('Cada imagem deve ter no máximo 5 MB.');
  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Use uma imagem JPG, PNG ou WebP.');
+}
+async function uploadMovieImage(movieId, type, file) {
+ if (!file) return;
+ validateMovieImageFile(file);
  const body = new FormData();
  body.append('arquivo', file);
  await apiRequest(`/api/filmes/${encodeURIComponent(movieId)}/imagens/${type}`, {method:'PUT', body});
@@ -246,21 +250,32 @@ function setupAdmin(){
    setFeedback(feedback,'Preencha todos os campos corretamente. A duração deve estar entre 1 e 600 minutos.','error');return;
   }
   const posterFile=document.querySelector('#admin-poster-file')?.files?.[0];
+  const bannerFile=document.querySelector('#admin-banner-file')?.files?.[0];
   if(!posterFile){setFeedback(feedback,'Selecione o cartaz do filme. O banner é opcional.','error');return;}
+  try {
+   validateMovieImageFile(posterFile);
+   validateMovieImageFile(bannerFile);
+  } catch(error) {
+   setFeedback(feedback,error.message,'error');return;
+  }
   button.disabled=true;button.textContent='Salvando...';
   try {
    const created = await apiRequest('/api/filmes',{method:'POST',body:JSON.stringify(payload)});
-   const uploadErrors = [];
-   for (const [type, selector] of [['cartaz','#admin-poster-file'],['banner','#admin-banner-file']]) {
-    const file = document.querySelector(selector)?.files?.[0];
-    if (!file) continue;
-    try { await uploadMovieImage(created.id, type, file); }
-    catch (error) { uploadErrors.push(type + ': ' + error.message); }
+   try {
+    await uploadMovieImage(created.id,'cartaz',posterFile);
+   } catch(error) {
+    let cleanupMessage='';
+    try { await apiRequest('/api/filmes/'+encodeURIComponent(created.id),{method:'DELETE'}); }
+    catch { cleanupMessage=' A limpeza automática do cadastro também falhou; confira o filme no painel antes de tentar novamente.'; }
+    throw new Error('Não foi possível enviar o cartaz: '+error.message+'. O cadastro foi cancelado.'+cleanupMessage);
+   }
+   let bannerWarning='';
+   if(bannerFile) {
+    try { await uploadMovieImage(created.id,'banner',bannerFile); }
+    catch(error) { bannerWarning=' O filme foi cadastrado com cartaz, mas o banner não foi enviado: '+error.message; }
    }
    form.reset();
-   setFeedback(feedback, uploadErrors.length
-    ? 'Filme cadastrado, mas houve falha no envio de imagem: ' + uploadErrors.join(' | ')
-    : 'Filme e imagens cadastrados com sucesso.');
+   setFeedback(feedback,'Filme cadastrado com cartaz.'+bannerWarning,bannerWarning?'error':'info');
    await loadAdminMovies();
   } catch(error) {
    setFeedback(feedback,'Não foi possível cadastrar o filme: '+error.message,'error');
