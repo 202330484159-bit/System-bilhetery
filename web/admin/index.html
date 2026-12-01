@@ -54,11 +54,11 @@
         <label class="field-label" for="admin-synopsis">Sinopse</label>
         <textarea id="admin-synopsis" class="text-field" rows="4" maxlength="2000" required placeholder="Descreva brevemente o filme..."></textarea>
         <div class="admin-image-fields">
-          <label class="field-label" for="admin-poster-file">Cartaz do filme</label>
-          <input id="admin-poster-file" class="text-field" type="file" accept="image/jpeg,image/png,image/webp">
-          <label class="field-label" for="admin-banner-file">Banner do filme</label>
+          <label class="field-label" for="admin-poster-file">Cartaz do filme (obrigatório)</label>
+          <input id="admin-poster-file" class="text-field" type="file" accept="image/jpeg,image/png,image/webp" required>
+          <label class="field-label" for="admin-banner-file">Banner do filme (opcional)</label>
           <input id="admin-banner-file" class="text-field" type="file" accept="image/jpeg,image/png,image/webp">
-          <small class="admin-image-help">JPG, PNG ou WebP. Até 5 MB por arquivo. As imagens serão armazenadas no backend.</small>
+          <small class="admin-image-help">Cartaz obrigatório; banner opcional. JPG, PNG ou WebP, até 5 MB por arquivo. As imagens serão armazenadas no backend.</small>
         </div>
         <button class="button button-primary full-width" type="submit">Adicionar filme</button>
       </form>
