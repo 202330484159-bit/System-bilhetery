@@ -62,6 +62,17 @@ public class FilmeImagemService {
         filmes.save(filme);
     }
 
+    public void remover(UUID filmeId, String tipoInformado) {
+        Filme filme = filmes.findById(filmeId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Filme não encontrado: " + filmeId));
+        String tipo = normalizarTipo(tipoInformado);
+        FilmeImagem imagem = imagens.findByFilmeIdAndTipo(filmeId, tipo)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Imagem não encontrada para este filme."));
+        imagens.delete(imagem);
+        filme.removerImagem(tipo);
+        filmes.save(filme);
+    }
+
     @Transactional(readOnly = true)
     public FilmeImagem buscar(UUID filmeId, String tipoInformado) {
         String tipo = normalizarTipo(tipoInformado);
