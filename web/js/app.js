@@ -6,14 +6,23 @@ let catalogMovies = [];
 let adminMovies = [];
 
 async function apiRequest(path, options = {}) {
- const response = await fetch(`${API_BASE_URL}${path}`, {
-  ...options,
-  credentials: 'omit',
-  headers: {'Accept':'application/json', ...(options.body ? {'Content-Type':'application/json'} : {}), ...(options.headers || {})}
- });
+ let response;
+ try {
+  response = await fetch(`${API_BASE_URL}${path}`, {
+   ...options,
+   mode: 'cors',
+   credentials: 'omit',
+   headers: {'Accept':'application/json', ...(options.body ? {'Content-Type':'application/json'} : {}), ...(options.headers || {})}
+  });
+ } catch (error) {
+  const detail = error?.name === 'AbortError'
+   ? 'A conexão com a API excedeu o tempo limite.'
+   : 'Não foi possível conectar à API. Verifique a disponibilidade do servidor e a configuração de CORS para este domínio.';
+  throw new Error(detail);
+ }
  if (!response.ok) {
   let detail = '';
-  try { const body = await response.json(); detail = body.message || body.detail || ''; } catch {}
+  try { const body = await response.json(); detail = body.message || body.detail || body.mensagem || ''; } catch {}
   throw new Error(detail || `A API respondeu com HTTP ${response.status}.`);
  }
  if (response.status === 204) return null;
@@ -50,13 +59,13 @@ function renderMovies(){
   const matchesGenre=genre==='Todos'||movieGenre===selectedGenre||(selectedGenre==='ficcao'&&movieGenre.startsWith('ficcao'));
   return matchesGenre&&normalizeText(m.title+' '+m.genre).includes(query);
  });
- grid.innerHTML=list.map(m=>`<article class="movie-card"><div class="poster" style="--poster-a:${m.colors[0]};--poster-b:${m.colors[1]}"><span class="poster-symbol">${m.symbol}</span><span class="poster-tag">${escapeHTML(m.rating||'Livre')}</span></div><div class="movie-info"><h3>${escapeHTML(m.title)}</h3><div class="movie-meta">${escapeHTML(m.genre)} · ${Number(m.duration)||110} min</div><div class="movie-bottom"><span class="rating">★ ${m.score}</span><a class="button button-primary" href="pages/assentos.html?movie=${encodeURIComponent(m.id)}">Ver sessões →</a></div></div></article>`).join('')||'<p class="muted">Nenhum filme encontrado. Tente outra busca.</p>';
+ grid.innerHTML=list.map((m,index)=>`<article class="movie-card reveal" style="--card-index:${index}"><div class="poster" style="--poster-a:${m.colors[0]};--poster-b:${m.colors[1]}"><span class="poster-symbol">${m.symbol}</span><span class="poster-tag">${escapeHTML(m.rating||'Livre')}</span></div><div class="movie-info"><h3>${escapeHTML(m.title)}</h3><div class="movie-meta">${escapeHTML(m.genre)} · ${Number(m.duration)||110} min</div><div class="movie-bottom"><span class="rating">★ ${m.score}</span><a class="button button-primary" href="pages/assentos.html?movie=${encodeURIComponent(m.id)}">Ver sessões →</a></div></div></article>`).join('')||'<p class="muted">Nenhum filme encontrado. Tente outra busca.</p>';
  const count=document.querySelector('#movie-count');
  if(count) count.textContent=`${list.length} título(s)`;
 }
 async function loadCatalog() {
  const grid=document.querySelector('#movie-grid');
- if(grid) grid.innerHTML='<p class="muted">Carregando filmes...</p>';
+ if(grid) grid.innerHTML=Array.from({length:4},()=>'<article class="movie-skeleton" aria-hidden="true"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></article>').join('');
  try {
   const films=await apiListMovies();
   catalogMovies=films.map(mapMovie);
