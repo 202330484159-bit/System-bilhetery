@@ -42,3 +42,6 @@ body{overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* O atributo hidden deve prevalecer sobre layouts como .admin-grid (display:grid). */
+[hidden]{display:none!important}
