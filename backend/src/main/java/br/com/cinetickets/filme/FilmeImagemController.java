@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/filmes")
@@ -31,7 +30,7 @@ public class FilmeImagemController {
         FilmeImagem imagem = service.buscar(id, tipo);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(imagem.getContentType()))
-                .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic())
+                .cacheControl(CacheControl.noCache())
                 .header("X-Content-Type-Options", "nosniff")
                 .body(imagem.getDados());
     }
