@@ -436,7 +436,7 @@ SUPABASE. **Supabase Documentation**. [s. d.]. Disponível em: https://supabase.
 
 ## 17. Atualização técnica — envio de cartazes e banners
 
-> Esta seção documenta a implementação da funcionalidade de imagens do catálogo, desenvolvida na branch `feature/admin-movie-artwork` e submetida para integração na PR #15. A funcionalidade só deve ser descrita como disponível em produção depois da aprovação dos testes e da integração da PR.
+> Esta seção documenta a implementação da funcionalidade de imagens do catálogo. O frontend e a documentação foram integrados à `main` pela PR #15; a parte backend foi replicada e integrada à branch `feature/autenticacao-jwt-admin`, acompanhada pelo serviço Render, pela PR #16. A PR #15 passou no workflow Backend CI, incluindo `mvn verify` e a checagem de sintaxe JavaScript. A publicação do backend deve ser considerada concluída somente após confirmar o novo deploy Render e testar os endpoints no ambiente publicado.
 
 ### 17.1 Objetivo
 
@@ -510,7 +510,7 @@ O DTO `FilmeResponse` passa a disponibilizar os campos:
 
 O frontend converte os caminhos retornados em URLs completas utilizando o endereço configurado da API. O cartaz é exibido na área vertical do card e o banner na faixa horizontal complementar. Se um filme ainda não possuir imagem, o catálogo preserva o fallback visual já existente.
 
-### 17.7 Testes previstos para a funcionalidade
+### 17.7 Testes automatizados e validação
 
 A suíte de integração adiciona verificações para:
 - envio autenticado de cartaz;
@@ -519,7 +519,7 @@ A suíte de integração adiciona verificações para:
 - bloqueio de envio sem autenticação;
 - rejeição de arquivo que não corresponda a um formato de imagem permitido.
 
-Antes da publicação definitiva, executar a suíte Maven com `mvn -B -f backend/pom.xml verify` e validar a sintaxe do frontend com `node --check web/js/app.js` e `node --check web/js/admin-auth.js`.
+O workflow Backend CI da PR #15 foi concluído com sucesso: `mvn -B -f backend/pom.xml verify`, `node --check web/js/app.js` e `node --check web/js/admin-auth.js`. A mesma implementação backend foi portada para a branch conectada ao Render pela PR #16. A validação final de publicação exige confirmar o deploy dessa branch e executar testes HTTP dos endpoints no serviço Render.
 
 ### 17.8 Limitação de armazenamento
 
