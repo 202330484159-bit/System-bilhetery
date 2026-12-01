@@ -29,6 +29,12 @@ public class Filme {
     @Column(nullable = false)
     private boolean ativo = true;
 
+    @Column(name = "tem_cartaz", nullable = false)
+    private boolean temCartaz;
+
+    @Column(name = "tem_banner", nullable = false)
+    private boolean temBanner;
+
     @Column(nullable = false, updatable = false)
     private Instant criadoEm = Instant.now();
 
@@ -58,5 +64,12 @@ public class Filme {
     public String getClassificacaoIndicativa() { return classificacaoIndicativa; }
     public String getSinopse() { return sinopse; }
     public boolean isAtivo() { return ativo; }
+    public boolean isTemCartaz() { return temCartaz; }
+    public boolean isTemBanner() { return temBanner; }
+
+    public void marcarImagem(String tipo) {
+        if ("cartaz".equals(tipo)) temCartaz = true;
+        if ("banner".equals(tipo)) temBanner = true;
+    }
     public Instant getCriadoEm() { return criadoEm; }
 }

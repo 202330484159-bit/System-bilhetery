@@ -45,6 +45,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/filmes").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/filmes/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/filmes/*/imagens/*").permitAll()
                         .requestMatchers("/api/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtFilter,

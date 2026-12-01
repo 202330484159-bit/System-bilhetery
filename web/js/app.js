@@ -12,7 +12,7 @@ async function apiRequest(path, options = {}) {
    ...options,
    mode: 'cors',
    credentials: 'omit',
-   headers: {'Accept':'application/json', ...(options.body ? {'Content-Type':'application/json'} : {}), ...(options.headers || {})}
+   headers: {'Accept':'application/json', ...(options.body && !(options.body instanceof FormData) ? {'Content-Type':'application/json'} : {}), ...(options.headers || {})}
   });
  } catch (error) {
   const detail = error?.name === 'AbortError'
@@ -29,6 +29,14 @@ async function apiRequest(path, options = {}) {
  return response.json();
 }
 const apiListMovies = () => apiRequest('/api/filmes');
+async function uploadMovieImage(movieId, type, file) {
+ if (!file) return;
+ if (file.size > 5 * 1024 * 1024) throw new Error('Cada imagem deve ter no máximo 5 MB.');
+ if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Use uma imagem JPG, PNG ou WebP.');
+ const body = new FormData();
+ body.append('arquivo', file);
+ await apiRequest(`/api/filmes/${encodeURIComponent(movieId)}/imagens/${type}`, {method:'PUT', body});
+}
 const mapMovie = film => ({
  id: film.id,
  title: film.titulo,
@@ -36,6 +44,8 @@ const mapMovie = film => ({
  duration: film.duracaoMinutos,
  rating: film.classificacaoIndicativa,
  description: film.sinopse,
+ posterUrl: film.cartazUrl ? API_BASE_URL + film.cartazUrl : null,
+ bannerUrl: film.bannerUrl ? API_BASE_URL + film.bannerUrl : null,
  score: 'Em breve',
  symbol: '✦',
  colors: ['#244b73','#101b2c'],
@@ -49,6 +59,20 @@ function setFeedback(element, message, type = 'info') {
  element.className = type === 'error' ? 'notice error' : 'notice';
  element.hidden = !message;
 }
+function bindArtworkFallbacks(container) {
+ if (!container) return;
+ container.querySelectorAll('img[data-artwork]').forEach(img => {
+  img.addEventListener('error', () => {
+   if (img.classList.contains('poster-image')) {
+    const symbol = document.createElement('span');
+    symbol.className = 'poster-symbol';
+    symbol.textContent = img.dataset.fallbackSymbol || '✦';
+    img.parentElement?.prepend(symbol);
+   }
+   img.remove();
+  }, {once:true});
+ });
+}
 function renderMovies(){
  const grid=document.querySelector('#movie-grid'); if(!grid)return;
  const query=normalizeText(document.querySelector('#movie-search')?.value||'');
@@ -59,10 +83,12 @@ function renderMovies(){
   const matchesGenre=genre==='Todos'||movieGenre===selectedGenre||(selectedGenre==='ficcao'&&movieGenre.startsWith('ficcao'));
   return matchesGenre&&normalizeText(m.title+' '+m.genre).includes(query);
  });
- grid.innerHTML=list.map((m,index)=>`<article class="movie-card reveal" style="--card-index:${index}"><div class="poster" style="--poster-a:${m.colors[0]};--poster-b:${m.colors[1]}"><span class="poster-symbol">${m.symbol}</span><span class="poster-tag">${escapeHTML(m.rating||'Livre')}</span></div><div class="movie-info"><h3>${escapeHTML(m.title)}</h3><div class="movie-meta">${escapeHTML(m.genre)} · ${Number(m.duration)||110} min</div><div class="movie-bottom"><span class="rating">★ ${m.score}</span><a class="button button-primary" href="pages/assentos.html?movie=${encodeURIComponent(m.id)}">Ver sessões →</a></div></div></article>`).join('')||'<p class="muted">Nenhum filme encontrado. Tente outra busca.</p>';
+ grid.innerHTML=list.map((m,index)=>`<article class="movie-card reveal" style="--card-index:${index}"><div class="poster" style="--poster-a:${m.colors[0]};--poster-b:${m.colors[1]}">${m.posterUrl?'<img class="poster-image" data-artwork data-fallback-symbol="'+escapeHTML(m.symbol)+'" src="'+escapeHTML(m.posterUrl)+'" alt="Cartaz de '+escapeHTML(m.title)+'" loading="lazy">':'<span class="poster-symbol">'+escapeHTML(m.symbol)+'</span>'}<span class="poster-tag">${escapeHTML(m.rating||'Livre')}</span></div>${m.bannerUrl?'<div class="movie-banner"><img data-artwork src="'+escapeHTML(m.bannerUrl)+'" alt="Banner de '+escapeHTML(m.title)+'" loading="lazy"></div>':''}<div class="movie-info"><h3>${escapeHTML(m.title)}</h3><div class="movie-meta">${escapeHTML(m.genre)} · ${Number(m.duration)||110} min</div><div class="movie-bottom"><span class="rating">★ ${m.score}</span><a class="button button-primary" href="pages/assentos.html?movie=${encodeURIComponent(m.id)}">Ver sessões →</a></div></div></article>`).join('')||'<p class="muted">Nenhum filme encontrado. Tente outra busca.</p>';
+ bindArtworkFallbacks(grid);
  const count=document.querySelector('#movie-count');
  if(count) count.textContent=`${list.length} título(s)`;
 }
+
 async function loadCatalog() {
  const grid=document.querySelector('#movie-grid');
  if(grid) grid.innerHTML=Array.from({length:4},()=>'<article class="movie-skeleton" aria-hidden="true"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></article>').join('');
@@ -159,6 +185,10 @@ function renderAdminMovies(films) {
     <span>${escapeHTML(f.titulo)} · ${escapeHTML(f.genero)}</span>
     <strong>${Number(f.duracaoMinutos)} min · ${escapeHTML(f.classificacaoIndicativa)}</strong>
    </div>
+   <div class="admin-artwork-preview">
+    <figure>${f.cartazUrl?'<img data-artwork src="'+escapeHTML(API_BASE_URL+f.cartazUrl)+'" alt="Cartaz de '+escapeHTML(f.titulo)+'">':'<div class="no-artwork">Sem cartaz</div>'}<figcaption>Cartaz</figcaption></figure>
+    <figure>${f.bannerUrl?'<img data-artwork src="'+escapeHTML(API_BASE_URL+f.bannerUrl)+'" alt="Banner de '+escapeHTML(f.titulo)+'">':'<div class="no-artwork">Sem banner</div>'}<figcaption>Banner</figcaption></figure>
+   </div>
    <div class="admin-actions">
     <button class="admin-action" type="button" data-edit-movie>Editar</button>
     <button class="admin-action admin-action-danger" type="button" data-deactivate-movie>Desativar</button>
@@ -174,13 +204,22 @@ function renderAdminMovies(films) {
     <input class="text-field" name="classificacaoIndicativa" required maxlength="30" value="${escapeHTML(f.classificacaoIndicativa)}">
     <label class="field-label">Sinopse</label>
     <textarea class="text-field" name="sinopse" rows="3" maxlength="2000" required>${escapeHTML(f.sinopse)}</textarea>
+    <div class="admin-image-fields">
+     <label class="field-label">Substituir cartaz</label>
+     <input class="text-field" name="cartaz" type="file" accept="image/jpeg,image/png,image/webp">
+     <label class="field-label">Substituir banner</label>
+     <input class="text-field" name="banner" type="file" accept="image/jpeg,image/png,image/webp">
+     <small class="admin-image-help">JPG, PNG ou WebP. Até 5 MB por arquivo. Deixe vazio para manter a imagem atual.</small>
+    </div>
     <div class="admin-actions">
      <button class="admin-action admin-action-primary" type="submit">Salvar alterações</button>
      <button class="admin-action" type="button" data-cancel-edit>Cancelar</button>
     </div>
    </form>
   </article>`).join(''):'<p class="muted">Nenhum filme ativo cadastrado.</p>';
+ bindArtworkFallbacks(list);
 }
+
 async function loadAdminMovies() {
  const list=document.querySelector('#admin-movie-list'); if(!list)return;
  list.innerHTML='<p class="muted">Carregando catálogo...</p>';
@@ -208,9 +247,18 @@ function setupAdmin(){
   }
   button.disabled=true;button.textContent='Salvando...';
   try {
-   await apiRequest('/api/filmes',{method:'POST',body:JSON.stringify(payload)});
+   const created = await apiRequest('/api/filmes',{method:'POST',body:JSON.stringify(payload)});
+   const uploadErrors = [];
+   for (const [type, selector] of [['cartaz','#admin-poster-file'],['banner','#admin-banner-file']]) {
+    const file = document.querySelector(selector)?.files?.[0];
+    if (!file) continue;
+    try { await uploadMovieImage(created.id, type, file); }
+    catch (error) { uploadErrors.push(type + ': ' + error.message); }
+   }
    form.reset();
-   setFeedback(feedback,'Filme cadastrado no banco de dados com sucesso.');
+   setFeedback(feedback, uploadErrors.length
+    ? 'Filme cadastrado, mas houve falha no envio de imagem: ' + uploadErrors.join(' | ')
+    : 'Filme e imagens cadastrados com sucesso.');
    await loadAdminMovies();
   } catch(error) {
    setFeedback(feedback,'Não foi possível cadastrar o filme: '+error.message,'error');
@@ -268,7 +316,16 @@ function setupAdmin(){
   button.disabled=true;button.textContent='Salvando...';
   try{
    await apiRequest(`/api/filmes/${encodeURIComponent(movie.id)}`,{method:'PUT',body:JSON.stringify(payload)});
-   setFeedback(feedback,`Filme "${payload.titulo}" atualizado com sucesso.`);
+   const uploadErrors = [];
+   for (const [type, field] of [['cartaz','cartaz'],['banner','banner']]) {
+    const file = editForm.elements[field]?.files?.[0];
+    if (!file) continue;
+    try { await uploadMovieImage(movie.id, type, file); }
+    catch (error) { uploadErrors.push(type + ': ' + error.message); }
+   }
+   setFeedback(feedback,uploadErrors.length
+    ? 'Dados do filme atualizados, mas houve falha no envio de imagem: ' + uploadErrors.join(' | ')
+    : `Filme "${payload.titulo}" atualizado com sucesso.`, uploadErrors.length?'error':'info');
    await loadAdminMovies();
   }catch(error){
    setFeedback(feedback,'Não foi possível editar o filme: '+error.message,'error');
