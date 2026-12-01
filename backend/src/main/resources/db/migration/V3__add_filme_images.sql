@@ -14,3 +14,7 @@ CREATE TABLE filme_imagens (
 );
 
 CREATE INDEX idx_filme_imagens_filme_id ON filme_imagens (filme_id);
+
+-- The API accesses this table through the server-side PostgreSQL connection.
+-- Keep Supabase's public Data API roles from reading stored image bytes directly.
+ALTER TABLE filme_imagens ENABLE ROW LEVEL SECURITY;
