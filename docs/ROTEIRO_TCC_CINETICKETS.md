@@ -430,3 +430,97 @@ SUPABASE. **Supabase Documentation**. [s. d.]. Disponível em: https://supabase.
 - [ ] Preparar imagens sem dados pessoais, credenciais ou tokens.
 - [ ] Repetir a explicação das limitações: sem reservas reais, sem bloqueio concorrente de assentos e sem pagamento real.
 - [ ] Confirmar com o orientador o tempo de apresentação e as exigências de formatação da instituição.
+
+
+---
+
+## 17. Atualização técnica — envio de cartazes e banners
+
+> Esta seção documenta a implementação da funcionalidade de imagens do catálogo, desenvolvida na branch `feature/admin-movie-artwork` e submetida para integração na PR #15. A funcionalidade só deve ser descrita como disponível em produção depois da aprovação dos testes e da integração da PR.
+
+### 17.1 Objetivo
+
+Permitir que o administrador associe duas imagens a cada filme:
+- **Cartaz:** imagem vertical apresentada na área principal do card do filme.
+- **Banner:** imagem horizontal apresentada como faixa visual complementar no card do catálogo.
+
+O recurso elimina a necessidade de manter as imagens apenas no navegador ou de utilizar símbolos e cores como representação definitiva dos cartazes.
+
+### 17.2 Funcionamento no painel administrativo
+
+No formulário de cadastro, o administrador pode selecionar um cartaz e um banner. O cadastro do filme é realizado primeiro pela API. Após a criação do registro e o recebimento do identificador UUID, o frontend envia cada arquivo separadamente ao backend.
+
+Na edição de um filme, o administrador pode selecionar um novo arquivo para substituir o cartaz, o banner ou ambos. Quando um campo de imagem fica vazio, a imagem existente é mantida.
+
+Formatos aceitos:
+- JPEG/JPG;
+- PNG;
+- WebP.
+
+Limite: 5 MB por arquivo.
+
+### 17.3 Endpoints de imagem
+
+| Método | Endpoint | Finalidade | Acesso |
+|---|---|---|---|
+| PUT | `/api/filmes/{id}/imagens/cartaz` | enviar ou substituir o cartaz | ADMIN |
+| PUT | `/api/filmes/{id}/imagens/banner` | enviar ou substituir o banner | ADMIN |
+| GET | `/api/filmes/{id}/imagens/cartaz` | disponibilizar o cartaz | público |
+| GET | `/api/filmes/{id}/imagens/banner` | disponibilizar o banner | público |
+
+Os endpoints PUT recebem o arquivo no formato `multipart/form-data`, no campo `arquivo`. O frontend utiliza a API Fetch e o objeto `FormData`; o navegador define automaticamente o boundary do multipart, por isso o código não deve forçar manualmente o cabeçalho `Content-Type: application/json` nesse tipo de requisição.
+
+Os endpoints GET retornam os bytes da imagem com o respectivo tipo de mídia, como `image/jpeg`, `image/png` ou `image/webp`.
+
+### 17.4 Persistência no PostgreSQL
+
+As imagens são armazenadas no próprio banco PostgreSQL como dados binários no tipo `BYTEA`. A migration Flyway V3 cria a tabela `filme_imagens`, relacionada à tabela `filmes` por meio do identificador UUID do filme.
+
+A tabela armazena:
+- identificador UUID da imagem;
+- identificador UUID do filme;
+- tipo da imagem (`cartaz` ou `banner`);
+- tipo de conteúdo MIME;
+- tamanho em bytes;
+- conteúdo binário;
+- data e hora da última atualização.
+
+Uma restrição de unicidade impede que um mesmo filme tenha mais de um registro para o mesmo tipo de imagem. O envio de uma nova imagem do mesmo tipo atualiza o arquivo existente.
+
+A tabela `filmes` recebe os indicadores `tem_cartaz` e `tem_banner`. Esses campos permitem que o DTO retorne URLs apenas para imagens efetivamente cadastradas, evitando requisições desnecessárias para arquivos inexistentes.
+
+### 17.5 Validação e segurança
+
+O backend:
+- exige autenticação e autorização ADMIN para envio ou substituição;
+- limita o tamanho do arquivo a 5 MB;
+- aceita somente os tipos MIME JPEG, PNG e WebP;
+- verifica a assinatura binária inicial para reduzir o risco de arquivos que apenas declaram um MIME type de imagem;
+- não utiliza o nome original do arquivo como caminho de armazenamento;
+- disponibiliza leitura pública somente para as rotas específicas de imagem;
+- mantém as demais operações da API protegidas pelas regras existentes.
+
+A assinatura binária é uma validação de formato, não uma análise antivírus ou uma garantia absoluta de que o arquivo esteja livre de conteúdo malicioso. A aplicação também deve permanecer atrás de HTTPS em produção.
+
+### 17.6 Integração com o catálogo
+
+O DTO `FilmeResponse` passa a disponibilizar os campos:
+- `cartazUrl`;
+- `bannerUrl`.
+
+O frontend converte os caminhos retornados em URLs completas utilizando o endereço configurado da API. O cartaz é exibido na área vertical do card e o banner na faixa horizontal complementar. Se um filme ainda não possuir imagem, o catálogo preserva o fallback visual já existente.
+
+### 17.7 Testes previstos para a funcionalidade
+
+A suíte de integração adiciona verificações para:
+- envio autenticado de cartaz;
+- leitura pública da imagem enviada;
+- retorno da URL do cartaz no detalhe do filme;
+- bloqueio de envio sem autenticação;
+- rejeição de arquivo que não corresponda a um formato de imagem permitido.
+
+Antes da publicação definitiva, executar a suíte Maven com `mvn -B -f backend/pom.xml verify` e validar a sintaxe do frontend com `node --check web/js/app.js` e `node --check web/js/admin-auth.js`.
+
+### 17.8 Limitação de armazenamento
+
+Nesta implementação, os arquivos são armazenados como `BYTEA` no PostgreSQL. Essa estratégia mantém os arquivos persistentes e simplifica a implantação, pois utiliza a conexão já existente com o banco. Para catálogos muito grandes ou arquivos de alta resolução, uma evolução arquitetural possível é migrar os binários para um serviço de armazenamento de objetos, mantendo no PostgreSQL apenas os metadados e os caminhos dos arquivos.
