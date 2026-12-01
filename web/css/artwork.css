@@ -1,0 +1,16 @@
+/* CineTickets — imagens de cartaz e banner */
+.poster { isolation:isolate; }
+.poster-image { position:absolute; inset:0; z-index:0; width:100%; height:100%; object-fit:cover; }
+.poster-tag { z-index:2; }
+.movie-banner { height:76px; overflow:hidden; background:#0a1726; border-top:1px solid rgba(177,204,232,.12); }
+.movie-banner img { display:block; width:100%; height:100%; object-fit:cover; }
+.admin-image-fields { display:grid; gap:8px; margin-top:12px; }
+.admin-image-fields .field-label { margin:8px 0 4px; }
+.admin-image-fields input[type=file] { width:100%; color:#aabbd0; font-size:11px; }
+.admin-image-help { display:block; color:#91a3b9; font-size:10px; line-height:1.5; margin-top:4px; }
+.admin-artwork-preview { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+.admin-artwork-preview figure { margin:0; min-width:0; }
+.admin-artwork-preview img { display:block; width:100%; height:94px; object-fit:cover; border:1px solid rgba(177,204,232,.16); border-radius:9px; background:#091726; }
+.admin-artwork-preview figcaption { color:#91a3b9; font-size:9px; margin-top:5px; }
+.admin-artwork-preview .no-artwork { display:grid; place-items:center; height:94px; border:1px dashed rgba(177,204,232,.2); border-radius:9px; color:#71849a; font-size:10px; }
+@media(max-width:600px){.admin-artwork-preview{grid-template-columns:1fr 1fr}.movie-banner{height:62px}}
