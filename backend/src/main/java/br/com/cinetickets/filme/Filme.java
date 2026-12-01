@@ -67,6 +67,11 @@ public class Filme {
     public boolean isTemCartaz() { return temCartaz; }
     public boolean isTemBanner() { return temBanner; }
 
+    public void removerImagem(String tipo) {
+        if ("cartaz".equals(tipo)) temCartaz = false;
+        if ("banner".equals(tipo)) temBanner = false;
+    }
+
     public void marcarImagem(String tipo) {
         if ("cartaz".equals(tipo)) temCartaz = true;
         if ("banner".equals(tipo)) temBanner = true;
