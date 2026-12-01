@@ -55,9 +55,9 @@ class FilmeImagemIntegrationTests {
                 .andExpect(content().contentType("image/png"))
                 .andExpect(content().bytes(png));
 
-        mockMvc.perform(get("/api/filmes"))
+        mockMvc.perform(get("/api/filmes/{id}", filme.getId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].cartazUrl").value("/api/filmes/" + filme.getId() + "/imagens/cartaz"));
+                .andExpect(jsonPath("$.cartazUrl").value("/api/filmes/" + filme.getId() + "/imagens/cartaz"));
     }
 
     @Test
