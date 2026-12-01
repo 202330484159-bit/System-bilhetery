@@ -25,6 +25,12 @@ public class FilmeImagemController {
         service.salvar(id, tipo, arquivo);
     }
 
+    @DeleteMapping("/{id}/imagens/{tipo}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remover(@PathVariable UUID id, @PathVariable String tipo) {
+        service.remover(id, tipo);
+    }
+
     @GetMapping("/{id}/imagens/{tipo}")
     public ResponseEntity<byte[]> obter(@PathVariable UUID id, @PathVariable String tipo) {
         FilmeImagem imagem = service.buscar(id, tipo);
