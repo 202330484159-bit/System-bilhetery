@@ -18,7 +18,7 @@
 <main class="page-shell">
   <span class="eyebrow">GESTÃO DO CINEMA</span>
   <h1 class="page-title">Central de administração</h1>
-  <p class="muted">Área de cadastro do catálogo CineTickets.</p>
+  <p class="muted">Gerencie o catálogo: o cadastro e a manutenção de filmes ficam restritos a esta área autenticada.</p>
   <section id="admin-login" class="panel admin-card" style="max-width:460px;margin:32px auto" hidden>
     <span class="admin-icon">▣</span>
     <h2>Acesso administrativo</h2>
@@ -35,8 +35,8 @@
   <div class="admin-grid" id="admin-content" hidden>
     <section class="panel admin-card">
       <span class="admin-icon">▣</span>
-      <h2>Filmes</h2>
-      <p>Cadastre títulos que serão armazenados no banco de dados.</p>
+      <h2>Adicionar filme</h2>
+      <p>Cadastre novos títulos no banco de dados. Esta função só fica disponível após o login administrativo.</p>
       <form id="admin-movie-form">
         <label class="field-label" for="admin-title">Título do filme</label>
         <input id="admin-title" class="text-field" required maxlength="120" placeholder="Ex.: A jornada final">
@@ -58,7 +58,7 @@
     </section>
     <section class="panel admin-card">
       <span class="admin-icon">▤</span>
-      <h2>Filmes cadastrados</h2>
+      <h2>Gerenciar catálogo</h2>
       <p>Lista dos filmes ativos consultados diretamente na API.</p>
       <div id="admin-movie-list" aria-live="polite"><p class="muted">Carregando catálogo...</p></div>
       <div class="divider"></div>
