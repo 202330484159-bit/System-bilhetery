@@ -19,3 +19,5 @@
 .poster{height:auto;aspect-ratio:2/3;min-height:0}
 .poster-image{object-fit:cover;object-position:center}
 @media(max-width:600px){.poster{height:auto;aspect-ratio:2/3}}
+
+.admin-image-remove{margin-top:7px;width:100%;justify-content:center;font-size:10px;padding:7px 8px}
