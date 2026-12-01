@@ -46,13 +46,10 @@
    }
   }
 
-  return originalFetch(resource, {...options, headers}).then(response => {
-   if (response.status === 401 && token() && url && isApiRequest(url)) {
-    sessionStorage.removeItem(TOKEN_KEY);
-    if (location.pathname.includes('/admin')) location.reload();
-   }
-   return response;
-  });
+  // Não encerra a sessão nem recarrega o painel automaticamente em qualquer 401.
+  // O apiRequest do app.js precisa receber a resposta para exibir o erro no formulário.
+  // Assim distinguimos token expirado/inválido de falhas específicas da operação.
+  return originalFetch(resource, {...options, headers});
  };
 
  document.addEventListener('DOMContentLoaded', () => {
