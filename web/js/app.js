@@ -190,8 +190,8 @@ function renderAdminMovies(films) {
     <strong>${Number(f.duracaoMinutos)} min · ${escapeHTML(f.classificacaoIndicativa)}</strong>
    </div>
    <div class="admin-artwork-preview">
-    <figure>${f.cartazUrl?'<img data-artwork src="'+escapeHTML(API_BASE_URL+f.cartazUrl)+'" alt="Cartaz de '+escapeHTML(f.titulo)+'">':'<div class="no-artwork">Sem cartaz</div>'}<figcaption>Cartaz</figcaption></figure>
-    <figure>${f.bannerUrl?'<img data-artwork src="'+escapeHTML(API_BASE_URL+f.bannerUrl)+'" alt="Banner de '+escapeHTML(f.titulo)+'">':'<div class="no-artwork">Sem banner</div>'}<figcaption>Banner</figcaption></figure>
+    <figure>${f.cartazUrl?'<img data-artwork src="'+escapeHTML(API_BASE_URL+f.cartazUrl)+'" alt="Cartaz de '+escapeHTML(f.titulo)+'">':'<div class="no-artwork">Sem cartaz</div>'}<figcaption>Cartaz</figcaption>${f.cartazUrl?'<button class="admin-action admin-action-danger admin-image-remove" type="button" data-remove-artwork="cartaz">Remover cartaz</button>':''}</figure>
+    <figure>${f.bannerUrl?'<img data-artwork src="'+escapeHTML(API_BASE_URL+f.bannerUrl)+'" alt="Banner de '+escapeHTML(f.titulo)+'">':'<div class="no-artwork">Sem banner</div>'}<figcaption>Banner</figcaption>${f.bannerUrl?'<button class="admin-action admin-action-danger admin-image-remove" type="button" data-remove-artwork="banner">Remover banner</button>':''}</figure>
    </div>
    <div class="admin-actions">
     <button class="admin-action" type="button" data-edit-movie>Editar</button>
@@ -285,8 +285,25 @@ function setupAdmin(){
   const editButton=e.target.closest('[data-edit-movie]');
   const cancelButton=e.target.closest('[data-cancel-edit]');
   const deactivateButton=e.target.closest('[data-deactivate-movie]');
+  const removeArtworkButton=e.target.closest('[data-remove-artwork]');
   const entry=e.target.closest('.admin-movie-entry');
   if(!entry)return;
+  if(removeArtworkButton){
+   const type=removeArtworkButton.dataset.removeArtwork;
+   const movie=adminMovies.find(item=>item.id===entry.dataset.movieId);
+   const label=type==='cartaz'?'cartaz':'banner';
+   if(!movie||!['cartaz','banner'].includes(type)||!confirm(`Remover somente o ${label} de "${movie.titulo}"? Esta ação não pode ser desfeita.`))return;
+   removeArtworkButton.disabled=true;
+   try{
+    await apiRequest(`/api/filmes/${encodeURIComponent(movie.id)}/imagens/${type}`,{method:'DELETE'});
+    setFeedback(feedback,` ${label[0].toUpperCase()+label.slice(1)} removido de "${movie.titulo}".`);
+    await loadAdminMovies();
+   }catch(error){
+    setFeedback(feedback,`Não foi possível remover o ${label}: ${error.message}`,'error');
+    removeArtworkButton.disabled=false;
+   }
+   return;
+  }
   if(editButton){
    entry.querySelector('[data-edit-form]').hidden=false;
    editButton.hidden=true;
