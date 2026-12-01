@@ -1,5 +1,4 @@
-/* Cine
-<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">Tickets — camada de redesign (carregada depois de styles.css) */
+/* CineTickets — camada de redesign (carregada depois de styles.css) */
 :root{--bg:#060d19;--panel:#0f1b2d;--line:rgba(160,196,236,.14);--text:#f4f8ff;--muted:#a4b4c8;--blue:#4a94ff;--cyan:#5ee0f0;--violet:#8b7bff;--green:#5fe0b4;--gold:#f2c46d;--radius:22px;--ease:cubic-bezier(.2,.7,.2,1)}
 body{background:radial-gradient(60% 40% at 85% -5%,rgba(74,148,255,.20),transparent 70%),radial-gradient(45% 35% at 5% 15%,rgba(139,123,255,.12),transparent 70%),var(--bg);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
 ::selection{background:#2d6fd6;color:#fff}
