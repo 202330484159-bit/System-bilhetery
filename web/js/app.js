@@ -207,7 +207,7 @@ function renderAdminMovies(films) {
     <div class="admin-image-fields">
      <label class="field-label">Substituir cartaz</label>
      <input class="text-field" name="cartaz" type="file" accept="image/jpeg,image/png,image/webp">
-     <label class="field-label">Substituir banner</label>
+     <label class="field-label">Substituir banner (opcional)</label>
      <input class="text-field" name="banner" type="file" accept="image/jpeg,image/png,image/webp">
      <small class="admin-image-help">JPG, PNG ou WebP. Até 5 MB por arquivo. Deixe vazio para manter a imagem atual.</small>
     </div>
@@ -245,6 +245,8 @@ function setupAdmin(){
   if(!payload.titulo||!payload.sinopse||!Number.isInteger(payload.duracaoMinutos)||payload.duracaoMinutos<1||payload.duracaoMinutos>600) {
    setFeedback(feedback,'Preencha todos os campos corretamente. A duração deve estar entre 1 e 600 minutos.','error');return;
   }
+  const posterFile=document.querySelector('#admin-poster-file')?.files?.[0];
+  if(!posterFile){setFeedback(feedback,'Selecione o cartaz do filme. O banner é opcional.','error');return;}
   button.disabled=true;button.textContent='Salvando...';
   try {
    const created = await apiRequest('/api/filmes',{method:'POST',body:JSON.stringify(payload)});
