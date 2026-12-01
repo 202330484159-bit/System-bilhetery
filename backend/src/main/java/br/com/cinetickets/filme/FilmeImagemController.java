@@ -1,7 +1,6 @@
 package br.com.cinetickets.filme;
 
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +32,7 @@ public class FilmeImagemController {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(imagem.getContentType()))
                 .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic())
-                .header(HttpHeaders.X_CONTENT_TYPE_OPTIONS, "nosniff")
+                .header("X-Content-Type-Options", "nosniff")
                 .body(imagem.getDados());
     }
 }
