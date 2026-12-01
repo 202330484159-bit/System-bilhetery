@@ -73,6 +73,29 @@ function bindArtworkFallbacks(container) {
   }, {once:true});
  });
 }
+function renderFeaturedBanners(){
+ const section=document.querySelector('#featured-banners');
+ const grid=document.querySelector('#featured-banners-grid');
+ if(!section||!grid)return;
+ const featured=catalogMovies.filter(movie=>movie.bannerUrl).slice(0,3);
+ section.hidden=featured.length===0;
+ grid.replaceChildren();
+ featured.forEach(movie=>{
+  const card=document.createElement('a');
+  card.className='featured-banner-card';
+  card.href='pages/assentos.html?movie='+encodeURIComponent(movie.id);
+  card.setAttribute('aria-label','Ver sessões de '+movie.title);
+  const image=document.createElement('img');
+  image.src=movie.bannerUrl; image.alt='Banner de '+movie.title; image.loading='lazy';
+  const shade=document.createElement('span'); shade.className='featured-banner-shade';
+  const copy=document.createElement('span'); copy.className='featured-banner-copy';
+  const genre=document.createElement('span'); genre.className='featured-banner-genre'; genre.textContent=movie.genre;
+  const title=document.createElement('strong'); title.textContent=movie.title;
+  const link=document.createElement('span'); link.className='featured-banner-link'; link.textContent='Ver sessões →';
+  copy.append(genre,title,link); card.append(image,shade,copy); grid.append(card);
+ });
+ bindArtworkFallbacks(grid);
+}
 function renderMovies(){
  const grid=document.querySelector('#movie-grid'); if(!grid)return;
  const query=normalizeText(document.querySelector('#movie-search')?.value||'');
@@ -83,10 +106,11 @@ function renderMovies(){
   const matchesGenre=genre==='Todos'||movieGenre===selectedGenre||(selectedGenre==='ficcao'&&movieGenre.startsWith('ficcao'));
   return matchesGenre&&normalizeText(m.title+' '+m.genre).includes(query);
  });
- grid.innerHTML=list.map((m,index)=>`<article class="movie-card reveal" style="--card-index:${index}"><div class="poster" style="--poster-a:${m.colors[0]};--poster-b:${m.colors[1]}">${m.posterUrl?'<img class="poster-image" data-artwork data-fallback-symbol="'+escapeHTML(m.symbol)+'" src="'+escapeHTML(m.posterUrl)+'" alt="Cartaz de '+escapeHTML(m.title)+'" loading="lazy">':'<span class="poster-symbol">'+escapeHTML(m.symbol)+'</span>'}<span class="poster-tag">${escapeHTML(m.rating||'Livre')}</span></div>${m.bannerUrl?'<div class="movie-banner"><img data-artwork src="'+escapeHTML(m.bannerUrl)+'" alt="Banner de '+escapeHTML(m.title)+'" loading="lazy"></div>':''}<div class="movie-info"><h3>${escapeHTML(m.title)}</h3><div class="movie-meta">${escapeHTML(m.genre)} · ${Number(m.duration)||110} min</div><div class="movie-bottom"><span class="rating">★ ${m.score}</span><a class="button button-primary" href="pages/assentos.html?movie=${encodeURIComponent(m.id)}">Ver sessões →</a></div></div></article>`).join('')||'<p class="muted">Nenhum filme encontrado. Tente outra busca.</p>';
+ grid.innerHTML=list.map((m,index)=>`<article class="movie-card reveal" style="--card-index:${index}"><div class="poster" style="--poster-a:${m.colors[0]};--poster-b:${m.colors[1]}">${m.posterUrl?'<img class="poster-image" data-artwork data-fallback-symbol="'+escapeHTML(m.symbol)+'" src="'+escapeHTML(m.posterUrl)+'" alt="Cartaz de '+escapeHTML(m.title)+'" loading="lazy">':'<span class="poster-symbol">'+escapeHTML(m.symbol)+'</span>'}<span class="poster-tag">${escapeHTML(m.rating||'Livre')}</span></div><div class="movie-info"><h3>${escapeHTML(m.title)}</h3><div class="movie-meta">${escapeHTML(m.genre)} · ${Number(m.duration)||110} min</div><div class="movie-bottom"><span class="rating">★ ${m.score}</span><a class="button button-primary" href="pages/assentos.html?movie=${encodeURIComponent(m.id)}">Ver sessões →</a></div></div></article>`).join('')||'<p class="muted">Nenhum filme encontrado. Tente outra busca.</p>';
  bindArtworkFallbacks(grid);
  const count=document.querySelector('#movie-count');
  if(count) count.textContent=`${list.length} título(s)`;
+ renderFeaturedBanners();
 }
 
 async function loadCatalog() {
