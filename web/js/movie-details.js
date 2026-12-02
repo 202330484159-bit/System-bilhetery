@@ -48,7 +48,7 @@ async function load(){
   const film=await apiGet('/api/filmes/'+encodeURIComponent(id));renderMovie(film);
   const target=$('#movie-sessions');
   try{renderSessions(await apiGet('/api/sessoes?filmeId='+encodeURIComponent(id)));}
-  catch(error){if(error.status===404)showState(target,'A API atual ainda não disponibiliza o cadastro e a consulta de sessões. Os detalhes do filme estão conectados e funcionando; a programação será exibida assim que o módulo de sessões for implementado no backend.');else showState(target,'Não foi possível consultar as sessões: '+error.message,'error');}
+  catch(error){if([401,403,404].includes(error.status))showState(target,'A API atual ainda não disponibiliza uma consulta pública de sessões para este filme. Os detalhes estão conectados e funcionando; a programação será exibida assim que o módulo de sessões for implementado no backend.');else showState(target,'Não foi possível consultar as sessões: '+error.message,'error');}
  }catch(error){showState(state,'Não foi possível carregar este filme: '+error.message,'error');}
 }
 document.addEventListener('DOMContentLoaded',load);
