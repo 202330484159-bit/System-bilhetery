@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const API_BASE_URL=(window.CINETICKETS_API_URL||'https://cinetickets-api-eqww.onrender.com').replace(/\\/+$/,'');
+const API_BASE_URL=(window.CINETICKETS_API_URL||'https://cinetickets-api-eqww.onrender.com').replace(/\/+$/,'');
 const $=s=>document.querySelector(s);
 const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function apiGet(path){
